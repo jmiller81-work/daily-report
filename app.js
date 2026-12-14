@@ -188,7 +188,15 @@
       state.processed = WMReportEngine.processReportData(sitesRaw, devicesRaw, masterRoute);
       renderResults();
       const sec = ((performance.now() - t0) / 1000).toFixed(2);
-      showStatus(`Processed cleanly in ${sec}s! Zero 1900 dates, all blank/non-completed dates preserved as empty.`, "success");
+      const missingMr = state.processed.stats.sitesMissingFromMasterRoute || 0;
+      if (missingMr > 50 || state.processed.stats.masterRouteStats.validUniqueStores < 500) {
+        showStatus(
+          `Processed in ${sec}s — Note: Master Route has ${state.processed.stats.masterRouteStats.validUniqueStores} stores, so ${missingMr} additional stores from Sites CSV were included without Scoped counts (Status & Completed counts remain complete).`,
+          "warn"
+        );
+      } else {
+        showStatus(`Processed cleanly in ${sec}s! Zero 1900 dates, all blank/non-completed dates preserved as empty.`, "success");
+      }
       updateButtons();
     } catch (err) {
       console.error(err);

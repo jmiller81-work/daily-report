@@ -290,6 +290,7 @@ th {
 .status-banner.show { display: block; }
 .status-banner.info { background: rgba(59, 158, 255, 0.12); border: 1px solid rgba(59, 158, 255, 0.35); color: #bfdbfe; }
 .status-banner.success { background: rgba(34, 197, 94, 0.12); border: 1px solid rgba(34, 197, 94, 0.35); color: #bbf7d0; }
+.status-banner.warn { background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.45); color: #fde68a; }
 .status-banner.error { background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.35); color: #fecaca; }
 
 .hidden { display: none !important; }

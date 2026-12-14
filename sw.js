@@ -1,4 +1,4 @@
-const CACHE_NAME = 'wm-daily-report-v4';
+const CACHE_NAME = 'wm-daily-report-v6';
 const ASSETS = [
   './',
   './index.html',

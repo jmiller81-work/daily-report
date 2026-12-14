@@ -529,6 +529,74 @@
 
     siteSummary.sort((a, b) => a["Site"] - b["Site"]);
 
+    const mrStoreSet = new Set(masterRoute.rows.map((m) => m["Store Number"]));
+    const missingFromMaster = new Set();
+    for (const [store, matchedSites] of sitesByStore.entries()) {
+      if (mrStoreSet.has(store)) continue;
+      missingFromMaster.add(store);
+
+      const seenOrders = new Set();
+      const orderRows = [];
+      for (const s of matchedSites) {
+        const woName = s["Work Order Name"] || null;
+        const orderKey = `${store}||${woName || ""}`;
+        if (seenOrders.has(orderKey)) continue;
+        seenOrders.add(orderKey);
+
+        const inst = woName ? stagingInstallMap.get(`${store}||${woName}`) : null;
+        const actualComplete = (inst && inst.workOrderCompletedOn) ? inst.workOrderCompletedOn : s["Completed On"];
+        const plannedStart = s["Scheduled On"];
+        const plannedComplete = plannedStart ? new Date(plannedStart.getFullYear(), plannedStart.getMonth(), plannedStart.getDate() + 2) : null;
+
+        orderRows.push({
+          plannedStart,
+          plannedComplete,
+          actualStart: s["Start On"],
+          actualComplete,
+          status: s["Work Order Status"] || "Pending",
+          installedTotal: inst ? (inst.installedPrinters + inst.installedThinClients + inst.installedPCs) : 0,
+          installedPCs: inst ? inst.installedPCs : 0,
+          installedTCs: inst ? inst.installedThinClients : 0,
+          installedPrinters: inst ? inst.installedPrinters : 0,
+          woName,
+          scheduledOn: s["Scheduled On"],
+          storeType: s["Site Type"]
+        });
+      }
+
+      if (orderRows.length > 1) multiWorkOrderSites++;
+      const statuses = orderRows.map((o) => o.status).filter(Boolean);
+      const finalStatus = statuses.includes("Completed") ? "Completed" : (statuses[0] || "Pending");
+      const maxDate = (arr) => arr.reduce((a, b) => (!a || (b && b > a)) ? b : a, null);
+      const minDate = (arr) => arr.reduce((a, b) => (!a || (b && b < a)) ? b : a, null);
+      const sumNum = (arr) => arr.reduce((a, b) => a + (b || 0), 0);
+      const rawCompleteDate = maxDate(orderRows.map((o) => o.actualComplete).filter(Boolean));
+      const finalCompleteDate = finalStatus === "Completed" ? rawCompleteDate : null;
+
+      siteSummary.push({
+        "Site": store,
+        "Planned Start Date": minDate(orderRows.map((o) => o.plannedStart).filter(Boolean)),
+        "Planned Complete Date": maxDate(orderRows.map((o) => o.plannedComplete).filter(Boolean)),
+        "Actual Start Date": minDate(orderRows.map((o) => o.actualStart).filter(Boolean)),
+        "Actual Complete Date": finalCompleteDate,
+        "Site Status": finalStatus,
+        "Total Scoped Count": null,
+        "Total Installed Count": sumNum(orderRows.map((o) => o.installedTotal)),
+        "Scoped PCs": null,
+        "Installed PC's": sumNum(orderRows.map((o) => o.installedPCs)),
+        "Scoped Thin Clients": null,
+        "Installed Thin Clients": sumNum(orderRows.map((o) => o.installedTCs)),
+        "Scoped Printers": null,
+        "Installed Printers": sumNum(orderRows.map((o) => o.installedPrinters)),
+        "Work Order Name": Array.from(new Set(orderRows.map((o) => o.woName).filter(Boolean))).join(", "),
+        "Scheduled On": minDate(orderRows.map((o) => o.scheduledOn).filter(Boolean)),
+        "Tentative Date": null,
+        "Store type": orderRows.map((o) => o.storeType).find(Boolean) || null
+      });
+    }
+
+    siteSummary.sort((a, b) => a["Site"] - b["Site"]);
+
     return {
       siteSummary,
       deviceDetails,
@@ -541,6 +609,7 @@
         deviceDetailsCount: deviceDetails.length,
         siteSummaryCount: siteSummary.length,
         multiWorkOrderSites,
+        sitesMissingFromMasterRoute: missingFromMaster.size,
         masterRouteStats: masterRoute.stats
       }
     };
