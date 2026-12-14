@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Walmart &amp; Sam's Club Daily Report Studio</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <meta name="theme-color" content="#0071ce" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="brand-badge">WM</div>
+        <div>
+          <h1>Walmart &amp; Sam's Club Daily Report Studio</h1>
+          <p class="subtitle">Drop your daily CSVs &amp; Master Route — clean, validate, and export in seconds on any PC.</p>
+        </div>
+      </div>
+      <div class="pill" id="pwaBadge">Offline-Ready Browser App</div>
+    </header>
+
+    <div id="statusBanner" class="status-banner"></div>
+
+    <div class="grid-files">
+      <label class="drop-card" id="cardSites">
+        <input type="file" id="fileSites" accept=".csv" />
+        <div class="drop-tag">Required · CSV</div>
+        <div class="drop-title">1. Sites CSV</div>
+        <div class="drop-meta" id="metaSites">Drop or click to select Sites-*.csv</div>
+      </label>
+
+      <label class="drop-card" id="cardDevices">
+        <input type="file" id="fileDevices" accept=".csv" />
+        <div class="drop-tag">Required · CSV</div>
+        <div class="drop-title">2. Devices CSV</div>
+        <div class="drop-meta" id="metaDevices">Drop or click to select Devices-*.csv</div>
+      </label>
+
+      <label class="drop-card" id="cardMaster">
+        <input type="file" id="fileMaster" accept=".xlsx,.xlsm" />
+        <div class="drop-tag">Required · Excel</div>
+        <div class="drop-title">3. Master Route</div>
+        <div class="drop-meta" id="metaMaster">Drop or click to select Master_Route_orig.xlsx</div>
+      </label>
+
+      <label class="drop-card" id="cardDailyCall">
+        <input type="file" id="fileDailyCall" accept=".xlsx" />
+        <div class="drop-tag optional">Optional · Excel</div>
+        <div class="drop-title">4. Daily Call Workbook</div>
+        <div class="drop-meta" id="metaDailyCall">Drop Walmart &amp; Sam's Club Daily Call.xlsx to update it</div>
+      </label>
+    </div>
+
+    <div class="panel">
+      <h2>Report Settings &amp; Manual Fields</h2>
+      <div class="controls-row">
+        <div class="field">
+          <label for="reportDate">Report Date (auto-detected from Sites CSV if present)</label>
+          <input type="date" id="reportDate" />
+        </div>
+        <div class="field">
+          <label for="techsInput"># of Techs (Manual)</label>
+          <input type="text" id="techsInput" placeholder="e.g. 20 techs" />
+        </div>
+        <div class="field">
+          <label for="revisitSched">Revisit Scheduled (Optional)</label>
+          <input type="number" id="revisitSched" min="0" placeholder="Leave blank to preserve" />
+        </div>
+        <div class="field">
+          <label for="revisitComp">Revisit Completed (Optional)</label>
+          <input type="number" id="revisitComp" min="0" placeholder="Leave blank to preserve" />
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn-primary" id="btnProcess" disabled>Process &amp; Validate Data</button>
+        <button class="btn-gold" id="btnDownloadReport" disabled>Download Walmart Daily Report (.xlsx)</button>
+        <button class="btn-secondary" id="btnDownloadDailyCall" disabled>Download Updated Daily Call (.xlsx)</button>
+      </div>
+    </div>
+
+    <div id="resultsSection" class="hidden">
+      <div class="panel">
+        <h2>Data Cleaning &amp; Quality Summary</h2>
+        <div class="kpi-grid" id="kpiGrid"></div>
+      </div>
+
+      <div class="panel">
+        <h2>Daily Call Preview (<span id="previewDateLabel"></span>) — Walmart NHM &amp; SC grouped under Walmart</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Metric</th>
+              <th>Walmart</th>
+              <th>Sam's Club</th>
+              <th>Combined</th>
+            </tr>
+          </thead>
+          <tbody id="previewTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script src="./vendor/papaparse.min.js"></script>
+  <script src="./vendor/jszip.min.js"></script>
+  <script src="./vendor/xlsx.full.min.js"></script>
+  <script src="./engine.js"></script>
+  <script src="./daily-call-updater.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

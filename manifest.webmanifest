@@ -1,0 +1,16 @@
+{
+  "name": "Walmart & Sam's Club Daily Report Studio",
+  "short_name": "WM Daily Report",
+  "description": "Clean Sites & Devices CSVs and generate accurate Walmart Daily Reports & Daily Call workbooks in seconds.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0b1220",
+  "theme_color": "#0071ce",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%230071ce'/%3E%3Cpath d='M34 38h60v14H34zm0 22h60v14H34zm0 22h40v14H34z' fill='%23ffc220'/%3E%3C/svg%3E",
+      "sizes": "128x128",
+      "type": "image/svg+xml"
+    }
+  ]
+}
