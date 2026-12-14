@@ -600,6 +600,8 @@
     return {
       siteSummary,
       deviceDetails,
+      sitesClean,
+      devicesClean: deviceOrigRows,
       stats: {
         sitesRows: sitesClean.length,
         sitesSkipped,
@@ -697,7 +699,55 @@
     return { daily, projectToDate, completedSites };
   }
 
-  function buildDailyReportWorkbook(siteSummary, deviceDetails) {
+  function formatDateTimeCsv(d) {
+    if (!(d instanceof Date) || isNaN(d.getTime())) return "";
+    const m = d.getMonth() + 1;
+    const day = d.getDate();
+    const y = d.getFullYear();
+    const hr = d.getHours();
+    const mn = String(d.getMinutes()).padStart(2, "0");
+    return `${m}/${day}/${y} ${hr}:${mn}`;
+  }
+
+  function buildCleanedSitesCsv(sitesClean) {
+    const cols = [
+      "Site Name", "Work Order Name", "Scheduled On", "Work Hours Estimate",
+      "Work Order Status", "Completed On", "Site Type", "Start On", "Rework Status"
+    ];
+    const data = sitesClean.map((r) => [
+      r["Site Name"],
+      r["Work Order Name"] ?? "",
+      formatDateTimeCsv(r["Scheduled On"]),
+      r["Work Hours Estimate"] ?? "",
+      r["Work Order Status"] ?? "",
+      formatDateTimeCsv(r["Completed On"]),
+      r["Site Type"] ?? "",
+      formatDateTimeCsv(r["Start On"]),
+      r["Rework Status"] ?? ""
+    ]);
+    return Papa.unparse({ fields: cols, data });
+  }
+
+  function buildCleanedDevicesCsv(devicesClean) {
+    const cols = [
+      "Site Name", "Work Order", "Work Order Completed On",
+      "Work Order Deliverable", "Work Order Task", "Result",
+      "Site Type", "Completed On"
+    ];
+    const data = devicesClean.map((r) => [
+      r["Site Name"],
+      r["Work Order"] ?? "",
+      formatDateTimeCsv(r["Work Order Completed On"]),
+      r["Work Order Deliverable"] ?? "",
+      r["Work Order Task"] ?? "",
+      r["Result"] ?? "",
+      r["Site Type"] ?? "",
+      formatDateTimeCsv(r["Completed On"])
+    ]);
+    return Papa.unparse({ fields: cols, data });
+  }
+
+  function buildDailyReportWorkbook(siteSummary, deviceDetails, stats, metrics, reportDate) {
     const wb = XLSX.utils.book_new();
     const wsSite = XLSX.utils.json_to_sheet(siteSummary);
     const wsDev = XLSX.utils.json_to_sheet(deviceDetails);
@@ -716,6 +766,45 @@
 
     XLSX.utils.book_append_sheet(wb, wsSite, "Site Summary");
     XLSX.utils.book_append_sheet(wb, wsDev, "Device Details");
+
+    if (stats && metrics) {
+      const badDates = siteSummary.filter(
+        (r) => r["Actual Complete Date"] && (r["Site Status"] !== "Completed" || r["Actual Complete Date"].getFullYear() < 2000)
+      ).length;
+      const wm = metrics.daily["Walmart"];
+      const sc = metrics.daily["Sam's Club"];
+      const wmP = metrics.projectToDate["Walmart"];
+      const scP = metrics.projectToDate["Sam's Club"];
+      const dateStr = reportDate ? formatDateKey(reportDate) : "";
+
+      const summaryAoa = [
+        ["Data Cleaning & Quality Summary", "Value", "Notes", ""],
+        ["Site Summary Rows", stats.siteSummaryCount, `${stats.masterRouteStats.duplicateStoresConsolidated} duplicates merged; 0 AutoFilters`, ""],
+        ["Device Details Rows", stats.deviceDetailsCount, `${stats.devicesKeptRows} valid task rows kept`, ""],
+        ["Revisit / Multi-WO Sites", stats.multiWorkOrderSites || 0, "Uses latest completion date", ""],
+        ["1900 / False Dates", badDates, "Non-Completed dates kept blank", ""],
+        ["Master Route Unique Stores", stats.masterRouteStats.validUniqueStores, `${stats.masterRouteStats.droppedBlankOrNote} blank/note rows removed`, ""],
+        ["Sites Missing from Master Route", stats.sitesMissingFromMasterRoute || 0, "Included from Sites CSV without Scoped counts", ""],
+        ["", "", "", ""],
+        [`Daily Call Preview (${dateStr})`, "Walmart", "Sam's Club", "Combined"],
+        ["Planned / Scheduled (Report Date)", wm.scheduled, sc.scheduled, wm.scheduled + sc.scheduled],
+        ["Completed (Report Date)", wm.scheduledCompleted, sc.scheduledCompleted, wm.scheduledCompleted + sc.scheduledCompleted],
+        ["Incomplete (Rescheduled)", wm.rescheduled, sc.rescheduled, wm.rescheduled + sc.rescheduled],
+        ["In Progress / EOD / Precheck", wm.inProgress, sc.inProgress, wm.inProgress + sc.inProgress],
+        ["PCs Scoped (Report Date)", wm.pcsScoped, sc.pcsScoped, wm.pcsScoped + sc.pcsScoped],
+        ["PCs Installed (Report Date)", wm.pcsInstalled, sc.pcsInstalled, wm.pcsInstalled + sc.pcsInstalled],
+        ["Thin Clients Scoped (Report Date)", wm.tcsScoped, sc.tcsScoped, wm.tcsScoped + sc.tcsScoped],
+        ["Thin Clients Installed (Report Date)", wm.tcsInstalled, sc.tcsInstalled, wm.tcsInstalled + sc.tcsInstalled],
+        ["Printers Scoped (Report Date)", wm.printersScoped, sc.printersScoped, wm.printersScoped + sc.printersScoped],
+        ["Printers Installed (Report Date)", wm.printersInstalled, sc.printersInstalled, wm.printersInstalled + sc.printersInstalled],
+        ["Project to Date: Sites Completed", wmP.sitesCompleted, scP.sitesCompleted, wmP.sitesCompleted + scP.sitesCompleted],
+        ["Project to Date: Sites Pending (1942 / 247)", 1942 - wmP.sitesCompleted, 247 - scP.sitesCompleted, (1942 - wmP.sitesCompleted) + (247 - scP.sitesCompleted)]
+      ];
+      const wsQuality = XLSX.utils.aoa_to_sheet(summaryAoa);
+      wsQuality["!cols"] = [{ wch: 42 }, { wch: 16 }, { wch: 46 }, { wch: 14 }];
+      XLSX.utils.book_append_sheet(wb, wsQuality, "Data Quality Summary");
+    }
+
     return XLSX.write(wb, { bookType: "xlsx", type: "array", cellDates: true });
   }
 
@@ -725,6 +814,8 @@
     processReportData,
     computeDailyMetrics,
     buildDailyReportWorkbook,
+    buildCleanedSitesCsv,
+    buildCleanedDevicesCsv,
     dateToExcelSerial,
     formatDateKey,
     sameDay

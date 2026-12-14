@@ -31,6 +31,8 @@
     revisitComp: document.getElementById("revisitComp"),
     btnProcess: document.getElementById("btnProcess"),
     btnDownloadReport: document.getElementById("btnDownloadReport"),
+    btnDownloadSitesCsv: document.getElementById("btnDownloadSitesCsv"),
+    btnDownloadDevicesCsv: document.getElementById("btnDownloadDevicesCsv"),
     btnDownloadDailyCall: document.getElementById("btnDownloadDailyCall"),
     statusBanner: document.getElementById("statusBanner"),
     resultsSection: document.getElementById("resultsSection"),
@@ -61,6 +63,8 @@
     const readyToProcess = Boolean(state.sitesFile && state.devicesFile && state.masterFile);
     els.btnProcess.disabled = !readyToProcess;
     els.btnDownloadReport.disabled = !state.processed;
+    els.btnDownloadSitesCsv.disabled = !state.processed;
+    els.btnDownloadDevicesCsv.disabled = !state.processed;
     els.btnDownloadDailyCall.disabled = !(state.processed && state.dailyCallFile);
   }
 
@@ -162,10 +166,8 @@
     els.resultsSection.classList.remove("hidden");
   }
 
-  function triggerDownload(bytes, filename) {
-    const blob = new Blob([bytes], {
-      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-    });
+  function triggerDownload(data, filename, mime = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet") {
+    const blob = new Blob([data], { type: mime });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -210,16 +212,44 @@
 
   els.btnDownloadReport.addEventListener("click", () => {
     try {
+      const reportDate = getSelectedReportDate();
       const bytes = WMReportEngine.buildDailyReportWorkbook(
         state.processed.siteSummary,
-        state.processed.deviceDetails
+        state.processed.deviceDetails,
+        state.processed.stats,
+        state.metrics,
+        reportDate
       );
-      const dateStr = WMReportEngine.formatDateKey(getSelectedReportDate());
+      const dateStr = WMReportEngine.formatDateKey(reportDate);
       triggerDownload(bytes, `Walmart_Daily_Report_${dateStr}.xlsx`);
-      showStatus(`Downloaded Walmart_Daily_Report_${dateStr}.xlsx`, "success");
+      showStatus(`Downloaded Walmart_Daily_Report_${dateStr}.xlsx (includes Data Quality Summary sheet)`, "success");
     } catch (err) {
       console.error(err);
       showStatus(`Error building Daily Report: ${err.message || err}`, "error");
+    }
+  });
+
+  els.btnDownloadSitesCsv.addEventListener("click", () => {
+    try {
+      const csv = WMReportEngine.buildCleanedSitesCsv(state.processed.sitesClean);
+      const dateStr = WMReportEngine.formatDateKey(getSelectedReportDate());
+      triggerDownload(csv, `Sites_Cleaned_${dateStr}.csv`, "text/csv;charset=utf-8;");
+      showStatus(`Downloaded Sites_Cleaned_${dateStr}.csv (${state.processed.sitesClean.length} rows)`, "success");
+    } catch (err) {
+      console.error(err);
+      showStatus(`Error building Cleaned Sites CSV: ${err.message || err}`, "error");
+    }
+  });
+
+  els.btnDownloadDevicesCsv.addEventListener("click", () => {
+    try {
+      const csv = WMReportEngine.buildCleanedDevicesCsv(state.processed.devicesClean);
+      const dateStr = WMReportEngine.formatDateKey(getSelectedReportDate());
+      triggerDownload(csv, `Devices_Cleaned_${dateStr}.csv`, "text/csv;charset=utf-8;");
+      showStatus(`Downloaded Devices_Cleaned_${dateStr}.csv (${state.processed.devicesClean.length} rows)`, "success");
+    } catch (err) {
+      console.error(err);
+      showStatus(`Error building Cleaned Devices CSV: ${err.message || err}`, "error");
     }
   });
 
