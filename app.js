@@ -34,6 +34,10 @@
     btnDownloadSitesCsv: document.getElementById("btnDownloadSitesCsv"),
     btnDownloadDevicesCsv: document.getElementById("btnDownloadDevicesCsv"),
     btnDownloadDailyCall: document.getElementById("btnDownloadDailyCall"),
+    btnCopyCompletedStores: document.getElementById("btnCopyCompletedStores"),
+    btnCopyWalmartAN: document.getElementById("btnCopyWalmartAN"),
+    btnCopySamsAN: document.getElementById("btnCopySamsAN"),
+    linkLiveMaster: document.getElementById("linkLiveMaster"),
     statusBanner: document.getElementById("statusBanner"),
     resultsSection: document.getElementById("resultsSection"),
     kpiGrid: document.getElementById("kpiGrid"),
@@ -59,6 +63,51 @@
     return `${yr}-${mo}-${da}`;
   }
 
+  function openCacheDb() {
+    return new Promise((resolve, reject) => {
+      if (!window.indexedDB) return resolve(null);
+      const req = indexedDB.open("wmReportCache", 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains("files")) db.createObjectStore("files");
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    });
+  }
+
+  async function saveMasterToCache(file) {
+    try {
+      const db = await openCacheDb();
+      if (!db) return;
+      const buf = await file.arrayBuffer();
+      const tx = db.transaction("files", "readwrite");
+      tx.objectStore("files").put({ name: file.name, type: file.type, savedAt: Date.now(), buf }, "masterRoute");
+    } catch {}
+  }
+
+  async function loadMasterFromCache() {
+    try {
+      const db = await openCacheDb();
+      if (!db) return;
+      const rec = await new Promise((resolve) => {
+        const tx = db.transaction("files", "readonly");
+        const req = tx.objectStore("files").get("masterRoute");
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
+      });
+      if (rec && rec.buf) {
+        const f = new File([rec.buf], rec.name, { type: rec.type || "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+        state.masterFile = f;
+        els.cardMaster.classList.add("loaded");
+        const dt = new Date(rec.savedAt);
+        const stamp = `${dt.getMonth() + 1}/${dt.getDate()} ${dt.getHours()}:${String(dt.getMinutes()).padStart(2, "0")}`;
+        els.metaMaster.textContent = `Saved: ${f.name} (cached ${stamp})`;
+        updateButtons();
+      }
+    } catch {}
+  }
+
   function updateButtons() {
     const readyToProcess = Boolean(state.sitesFile && state.devicesFile && state.masterFile);
     els.btnProcess.disabled = !readyToProcess;
@@ -66,6 +115,9 @@
     els.btnDownloadSitesCsv.disabled = !state.processed;
     els.btnDownloadDevicesCsv.disabled = !state.processed;
     els.btnDownloadDailyCall.disabled = !(state.processed && state.dailyCallFile);
+    els.btnCopyCompletedStores.disabled = !state.processed;
+    els.btnCopyWalmartAN.disabled = !state.processed;
+    els.btnCopySamsAN.disabled = !state.processed;
   }
 
   function bindDropCard(inputEl, cardEl, metaEl, key, onPick) {
@@ -100,7 +152,13 @@
     if (detected) els.reportDate.value = detected;
   });
   bindDropCard(els.fileDevices, els.cardDevices, els.metaDevices, "devicesFile");
-  bindDropCard(els.fileMaster, els.cardMaster, els.metaMaster, "masterFile");
+  bindDropCard(els.fileMaster, els.cardMaster, els.metaMaster, "masterFile", (file) => {
+    saveMasterToCache(file);
+  });
+  if (els.linkLiveMaster) {
+    els.linkLiveMaster.addEventListener("click", (e) => e.stopPropagation());
+  }
+  loadMasterFromCache();
   bindDropCard(els.fileDailyCall, els.cardDailyCall, els.metaDailyCall, "dailyCallFile");
 
   function getSelectedReportDate() {
@@ -252,6 +310,76 @@
       showStatus(`Error building Cleaned Devices CSV: ${err.message || err}`, "error");
     }
   });
+
+  els.btnCopyCompletedStores.addEventListener("click", async () => {
+    try {
+      const reportDate = getSelectedReportDate();
+      const todays = (state.metrics.completedSites || []).filter(
+        (s) => s.completedDate && WMReportEngine.sameDay(s.completedDate, reportDate)
+      );
+      if (todays.length === 0) {
+        showStatus(`No completed stores found for ${WMReportEngine.formatDateKey(reportDate)}.`, "warn");
+        return;
+      }
+      const fmt = (d) => `${d.getMonth() + 1}/${d.getDate()}/${d.getFullYear()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
+      const wmRows = todays.filter((s) => s.brand === "Walmart").sort((a, b) => a.store - b.store);
+      const scRows = todays.filter((s) => s.brand === "Sam's Club").sort((a, b) => a.store - b.store);
+      const lines = [];
+      if (wmRows.length > 0) {
+        lines.push("Walmart\tCompleted On\t1");
+        wmRows.forEach((s) => lines.push(`${s.store}\t${fmt(s.completedDate)}\t1`));
+      }
+      if (scRows.length > 0) {
+        if (lines.length > 0) lines.push("");
+        lines.push("Sam's Club\tCompleted On\t1");
+        scRows.forEach((s) => lines.push(`${s.store}\t${fmt(s.completedDate)}\t1`));
+      }
+      await navigator.clipboard.writeText(lines.join("\n"));
+      showStatus(`Copied ${wmRows.length} Walmart & ${scRows.length} Sam's Club completed stores for ${WMReportEngine.formatDateKey(reportDate)} to clipboard!`, "success");
+    } catch (err) {
+      console.error(err);
+      showStatus(`Error copying completed stores: ${err.message || err}`, "error");
+    }
+  });
+
+  function fmtDateOnly(d) {
+    if (!(d instanceof Date) || isNaN(d.getTime())) return "";
+    return `${d.getMonth() + 1}/${d.getDate()}/${d.getFullYear()}`;
+  }
+
+  function fmtDateTime(d) {
+    if (!(d instanceof Date) || isNaN(d.getTime())) return "";
+    return `${d.getMonth() + 1}/${d.getDate()}/${d.getFullYear()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
+  }
+
+  async function copySiteSummaryAN(brandFilter, label) {
+    const rows = (state.processed.siteSummary || []).filter((r) => {
+      const st = (r["Store type"] || "").toLowerCase();
+      if (brandFilter === "Sam's Club") return st.includes("sam");
+      return !st.includes("sam"); // Exclude Sam's Club -> Walmart (matches Martin's instruction)
+    });
+    const tsv = rows.map((r) => [
+      r["Site"] ?? "",
+      fmtDateOnly(r["Planned Start Date"]),
+      fmtDateOnly(r["Planned Complete Date"]),
+      fmtDateTime(r["Actual Start Date"]),
+      fmtDateTime(r["Actual Complete Date"]),
+      r["Site Status"] ?? "",
+      r["Total Scoped Count"] ?? "",
+      r["Total Installed Count"] ?? "",
+      r["Scoped PCs"] ?? "",
+      r["Installed PC's"] ?? "",
+      r["Scoped Thin Clients"] ?? "",
+      r["Installed Thin Clients"] ?? "",
+      r["Scoped Printers"] ?? "",
+      r["Installed Printers"] ?? ""
+    ].join("\t")).join("\n");
+    await navigator.clipboard.writeText(tsv);
+    showStatus(`Copied ${rows.length} ${label} rows (columns A:N) — paste at A2 in ${label} Site Summary.`, "success");
+  }
+
+  els.btnCopyWalmartAN.addEventListener("click", () => copySiteSummaryAN("Walmart", "Walmart").catch((e) => showStatus(`Error: ${e.message}`, "error")));
+  els.btnCopySamsAN.addEventListener("click", () => copySiteSummaryAN("Sam's Club", "Sam's Club").catch((e) => showStatus(`Error: ${e.message}`, "error")));
 
   els.btnDownloadDailyCall.addEventListener("click", async () => {
     try {

@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Walmart Reporting How-To Guide</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #475569;
+      --border: #dbe3ee;
+      --blue: #0071ce;
+      --blue-dark: #004c91;
+      --green: #059669;
+      --purple: #7c3aed;
+      --amber: #d97706;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      padding: 20px 16px 48px;
+    }
+    .container { max-width: 880px; margin: 0 auto; }
+    header {
+      background: linear-gradient(135deg, var(--blue) 0%, var(--blue-dark) 100%);
+      color: #fff;
+      border-radius: 14px;
+      padding: 20px 24px;
+      margin-bottom: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    header h1 { margin: 0; font-size: 1.4rem; }
+    header p { margin: 4px 0 0; font-size: 0.9rem; opacity: 0.92; }
+    .btn-print {
+      background: rgba(255,255,255,0.18);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.35);
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 24px;
+      margin-bottom: 16px;
+    }
+    .c-blue { border-top: 4px solid var(--blue); }
+    .c-purple { border-top: 4px solid var(--purple); }
+    .c-green { border-top: 4px solid var(--green); }
+    .c-amber { border-top: 4px solid var(--amber); }
+    h2 { margin: 0 0 10px; font-size: 1.12rem; }
+    ol, ul { margin: 8px 0 4px 20px; }
+    li { margin-bottom: 7px; }
+    code {
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-size: 0.87em;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0 4px;
+      font-size: 0.88rem;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 8px 11px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th { background: #f8fafc; font-weight: 650; }
+    .note {
+      background: #fffbeb;
+      border-left: 4px solid var(--amber);
+      padding: 10px 14px;
+      border-radius: 6px;
+      margin-top: 10px;
+      font-size: 0.9rem;
+    }
+    details {
+      margin-top: 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    summary {
+      cursor: pointer;
+      padding: 10px 14px;
+      font-weight: 650;
+      background: #f8fafc;
+      color: var(--blue-dark);
+    }
+    .code-wrap { position: relative; background: #0f172a; padding: 12px; }
+    .copy-btn {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      background: #334155;
+      color: #fff;
+      border: 1px solid #475569;
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+    pre {
+      margin: 0;
+      color: #e2e8f0;
+      font-size: 0.8rem;
+      overflow-x: auto;
+      line-height: 1.4;
+    }
+    @media print {
+      body { background: #fff; padding: 0; }
+      .btn-print, .copy-btn { display: none; }
+      .card { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Walmart Reporting How-To Guide</h1>
+        <p>Accurate, step-by-step reference for the Web App and Manual Excel Package</p>
+      </div>
+      <button class="btn-print" onclick="window.print()">Print / Save PDF</button>
+    </header>
+
+    <section class="card c-blue">
+      <h2>1. Input Files — What Each File Is &amp; Where It Comes From</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>File</th>
+            <th>Source &amp; Purpose</th>
+            <th>Edit Before Upload?</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>Sites-*.csv</code></td>
+            <td>Exported from <strong>XPM Work Orders</strong> (<em>Walmart site info</em> view). Contains work-order status, scheduled/start/completed timestamps, and store type.</td>
+            <td><strong>No.</strong> Upload raw.</td>
+          </tr>
+          <tr>
+            <td><code>Devices-*.csv</code></td>
+            <td>Exported from <strong>XPM Deliverables</strong> (<em>Device_details for pc tc printer refresh</em> view). Contains task-level rows (serial, MAC, IP, hostname, model) per deliverable.</td>
+            <td><strong>No.</strong> Upload raw.</td>
+          </tr>
+          <tr>
+            <td><code>Master_Route_orig.xlsx</code></td>
+            <td>Exported from the live <strong>Master Route Google Sheet</strong> (linked on Step 1). Contains store-level schedule dates and scoped PC/Thin Client/Printer counts.</td>
+            <td><strong>No.</strong> Export latest <code>.xlsx</code> if schedule changes.</td>
+          </tr>
+          <tr>
+            <td><code>Walmart &amp; Sam's Club Daily Call.xlsx</code></td>
+            <td><em>Optional.</em> The 31-tab Daily Call workbook containing charts and manual operational logs (<code>Daily issues</code>, <code>OBF issues</code>, <code>Lost Hardware</code>, <code>Delivery Delays</code>).</td>
+            <td><strong>No.</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="card c-purple">
+      <h2>2. Option A: Web App Workflow (Recommended — ~7 Seconds)</h2>
+      <ol>
+        <li><strong>Drop Files in Step 1:</strong> Upload raw <code>Sites-*.csv</code>, raw <code>Devices-*.csv</code>, and <code>Master_Route_orig.xlsx</code> (auto-cached in your browser after first upload). Add <code>Daily Call.xlsx</code> if updating it.</li>
+        <li><strong>Verify Report Date in Step 2:</strong> Confirm the date matches the day you are reporting on. <em>(If running Monday morning for Friday's call, change Report Date back to Friday.)</em> Enter <code># of Techs</code> if updating Daily Call, then click <strong>Process &amp; Validate Data</strong>.</li>
+        <li><strong>Export or Quick-Copy in Step 3:</strong> Use the exact output for your destination (table below).</li>
+      </ol>
+      <table>
+        <thead>
+          <tr>
+            <th>Web App Output</th>
+            <th>What It Contains</th>
+            <th>Where to Use It</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>Walmart_Daily_Report_YYYY-MM-DD.xlsx</code></td>
+            <td>3 clean tabs (<code>0</code> AutoFilters): <code>Site Summary</code> (18 cols, 1 row/store), <code>Device Details</code> (17 cols, 1 row/device), and <code>Data Quality Summary</code>.</td>
+            <td>Send directly or archive as today's clean report.</td>
+          </tr>
+          <tr>
+            <td><code>Copy Walmart Site Summary (A:N)</code><br/><code>Copy Sam's Club Site Summary (A:N)</code></td>
+            <td>14 data columns (<code>Site</code> through <code>Installed Printers</code>), split by brand, formatted for Google Sheets.</td>
+            <td>Ajay's Report: paste at cell <code>A2</code> in <em>Walmart Site Summary</em> / <em>Sam's Club Site Summary</em>.</td>
+          </tr>
+          <tr>
+            <td><code>Copy Stores List by Date (3 cols)</code></td>
+            <td><code>Store | Completed On | 1</code> for the selected Report Date, grouped by Walmart &amp; Sam's Club.</td>
+            <td>Friday Report: paste into the <em>Stores List by Date</em> tab.</td>
+          </tr>
+          <tr>
+            <td><code>Walmart_&amp;_Sams_Club_Daily_Call_YYYY-MM-DD.xlsx</code></td>
+            <td>Updates <code>Daily counts</code>, <code>Wed-Tue Weekly counts</code> (fixed <code>1942</code>/<code>247</code> scope), and <code>Stores List by date</code> while preserving charts and manual tabs.</td>
+            <td>Daily Call distribution (requires file #4).</td>
+          </tr>
+          <tr>
+            <td><code>Sites_Cleaned_YYYY-MM-DD.csv</code><br/><code>Devices_Cleaned_YYYY-MM-DD.csv</code></td>
+            <td>Clean raw CSVs: uniform <code>M/d/yyyy H:mm</code> dates, RFC-4180 quoting, zero trailing blank rows, Office Script device filter applied, no <code>10/21/1900</code> dates.</td>
+            <td>Only needed if handing off cleaned CSVs to Excel/Power Query users.</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="note">
+        <strong>Accuracy Rules Built Into Every Run:</strong> Non-<code>Completed</code> sites keep <code>Actual Complete Date</code> blank (never <code>10/21/1900</code>); <code>End of Day</code> stays under <em>In Progress / EOD / Precheck</em> (never <em>Incomplete</em>); <code>Walmart NHM</code> and <code>Walmart SC</code> group under <em>Walmart</em>; revisit stores use their latest completion date; and stores missing from <code>Master_Route</code> are still kept from <code>Sites</code> so status &amp; completed counts stay complete.
+      </div>
+    </section>
+
+    <section class="card c-green">
+      <h2>3. Option B: Manual Excel Package (<code>Team_Share_Package.zip</code>)</h2>
+      <p>The downloadable <code>Team_Share_Package.zip</code> contains only the <strong>3 required Excel files</strong>:</p>
+      <table>
+        <thead>
+          <tr>
+            <th>File in Zip</th>
+            <th>Role in Power Query</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>Walmart_Device_Details_Report_Portable.xlsm</code></td>
+            <td>Portable Power Query workbook. The <code>Settings</code> tab auto-detects its current folder (<code>tblConfig</code>), filename matching is case-insensitive, <code>FastCombine</code> is enabled (no Privacy Level popups), and the Office Script device filter runs natively in <code>device_details orig</code>.</td>
+          </tr>
+          <tr>
+            <td><code>Master_Route_orig.xlsx</code></td>
+            <td>Required by the <code>Master_Route</code> query for store schedule dates and scoped device counts.</td>
+          </tr>
+          <tr>
+            <td><code>Legacy data.xlsx</code></td>
+            <td>Historical pre-cutoff <code>Walmart</code> and <code>Sam's</code> baseline for <code>Site Summary</code> (optional — Power Query falls back cleanly if removed).</td>
+          </tr>
+        </tbody>
+      </table>
+      <ol>
+        <li>Unzip <code>Team_Share_Package.zip</code> into one folder on your PC.</li>
+        <li>Place today's <code>Sites*.csv</code> and <code>Devices*.csv</code> (raw or cleaned) into that <strong>same folder</strong>.</li>
+        <li>Open <code>Walmart_Device_Details_Report_Portable.xlsm</code> → click <strong>Enable Content</strong> → click <strong>Data → Refresh All</strong> (~3–4 minutes).</li>
+      </ol>
+      <details>
+        <summary>Optional: Fixed Excel Office Script (Zero Trailing Blank Rows)</summary>
+        <div class="code-wrap">
+          <button class="copy-btn" onclick="copyScript(this)">Copy</button>
+          <pre><code id="office-script">function main(workbook: ExcelScript.Workbook) {
+    const allowedWords = [
+        "new thin client mac address", "new thin client ip address", "new thin client host name",
+        "new thin client device model", "legacy serial number (thin client)", "legacy serial number (pc)",
+        "legacy thin client mac address", "new pc serial number", "new pc device model",
+        "new pc host name", "new pc ip address", "legacy printer mac address",
+        "legacy serial number (printer)", "new printer serial number", "new printer host name",
+        "new printer ip address", "new printer mac address", "new printer device model",
+        "new pc mac address", "new thin client serial number"
+    ];
+    const notAllowedWords = ["liquor - printer", "reverted to legacy", "asset protection - printer"];
+    const sheet = workbook.getActiveWorksheet();
+    const usedRange = sheet.getUsedRange();
+    if (!usedRange) return;
+    const data = usedRange.getValues();
+    const oldRowCount = data.length;
+    if (oldRowCount &lt;= 1) return;
+    const oldColCount = data[0].length;
+    const cellText = (v: string | number | boolean | null | undefined) =&gt; (v === null || v === undefined) ? "" : String(v).trim();
+    const isValidTask = (t: string) =&gt; t !== "" &amp;&amp; allowedWords.includes(t.toLowerCase());
+    const hasBlocked = (r: (string | number | boolean)[]) =&gt; {
+        const txt = [cellText(r[3]), cellText(r[4]), cellText(r[5])].join(" ").toLowerCase();
+        return notAllowedWords.some(w =&gt; txt.includes(w));
+    };
+    const counts: { [k: string]: number } = {};
+    const bad = new Set&lt;string&gt;();
+    for (let i = 1; i &lt; oldRowCount; i++) {
+        const s = cellText(data[i][0]), wo = cellText(data[i][1]), d = cellText(data[i][3]), t = cellText(data[i][4]);
+        if (s === "" || d === "") continue;
+        const k = `${wo}||${d}`;
+        if (hasBlocked(data[i])) { bad.add(k); continue; }
+        if (isValidTask(t)) counts[k] = (counts[k] || 0) + 1;
+    }
+    const out: (string | number | boolean)[][] = [data[0]];
+    for (let i = 1; i &lt; oldRowCount; i++) {
+        const s = cellText(data[i][0]), wo = cellText(data[i][1]), d = cellText(data[i][3]), t = cellText(data[i][4]);
+        if (s === "" || d === "") continue;
+        const k = `${wo}||${d}`;
+        if (!bad.has(k) &amp;&amp; isValidTask(t) &amp;&amp; (counts[k] || 0) &gt;= 5) out.push(data[i]);
+    }
+    if (out.length &gt; 0) {
+        sheet.getRangeByIndexes(0, 0, out.length, oldColCount).setValues(out);
+        if (out.length &gt; 1) {
+            sheet.getRangeByIndexes(1, 2, out.length - 1, 1).setNumberFormatLocal("m/d/yyyy h:mm");
+            if (oldColCount &gt;= 8) sheet.getRangeByIndexes(1, 7, out.length - 1, 1).setNumberFormatLocal("m/d/yyyy h:mm");
+        }
+    }
+    const del = oldRowCount - out.length;
+    if (del &gt; 0) sheet.getRangeByIndexes(out.length, 0, del, oldColCount).delete(ExcelScript.DeleteShiftDirection.up);
+}</code></pre>
+        </div>
+      </details>
+    </section>
+
+    <section class="card c-amber">
+      <h2>4. Quick Troubleshooting</h2>
+      <ul>
+        <li><strong>0 Completed showing on Monday?</strong> Change <strong>Report Date</strong> in Step 2 to Friday's date.</li>
+        <li><strong>Amber "Master Route missing stores" banner?</strong> Status &amp; Completed counts are still 100% complete; download the latest full Master Route from Google Sheets if you also need <code>Scoped</code> counts for those stores.</li>
+      </ul>
+    </section>
+  </div>
+
+  <script>
+    function copyScript(btn) {
+      navigator.clipboard.writeText(document.getElementById("office-script").innerText).then(() => {
+        const o = btn.textContent; btn.textContent = "Copied!";
+        setTimeout(() => { btn.textContent = o; }, 1600);
+      });
+    }
+  </script>
+</body>
+</html>

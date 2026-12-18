@@ -18,46 +18,86 @@
           <p class="subtitle">Drop your daily CSVs &amp; Master Route — clean, validate, and export in seconds on any PC.</p>
         </div>
       </div>
-      <div class="pill" id="pwaBadge">Offline-Ready Browser App</div>
+      <div class="header-right">
+        <div class="pill" id="pwaBadge">Offline-Ready Browser App</div>
+      </div>
     </header>
+
+    <div class="quick-bar">
+      <div class="quick-bar-text">
+        <strong>New to this process?</strong> Read the step-by-step guide or grab the portable Excel package for manual Power Query runs.
+      </div>
+      <div class="quick-bar-actions">
+        <a class="btn-guide" href="./sop.html" target="_blank" rel="noopener">Walmart Reporting How-To Guide ↗</a>
+        <a class="btn-pack" href="./downloads/Team_Share_Package.zip" download="Team_Share_Package.zip">Download Team Share Package (.zip) ↓</a>
+      </div>
+    </div>
 
     <div id="statusBanner" class="status-banner"></div>
 
-    <div class="grid-files">
-      <label class="drop-card" id="cardSites">
-        <input type="file" id="fileSites" accept=".csv" />
-        <div class="drop-tag">Required · CSV</div>
-        <div class="drop-title">1. Sites CSV</div>
-        <div class="drop-meta" id="metaSites">Drop or click to select Sites-*.csv</div>
-      </label>
+    <!-- STEP 1: INPUT FILES -->
+    <section class="step-section">
+      <div class="step-header">
+        <div class="step-title-wrap">
+          <span class="step-num">1</span>
+          <h2>Select Daily Input Files</h2>
+        </div>
+        <span class="step-hint">Upload raw XPM CSVs directly — no Excel pre-editing needed.</span>
+      </div>
 
-      <label class="drop-card" id="cardDevices">
-        <input type="file" id="fileDevices" accept=".csv" />
-        <div class="drop-tag">Required · CSV</div>
-        <div class="drop-title">2. Devices CSV</div>
-        <div class="drop-meta" id="metaDevices">Drop or click to select Devices-*.csv</div>
-      </label>
+      <div class="grid-files">
+        <label class="drop-card" id="cardSites">
+          <input type="file" id="fileSites" accept=".csv" />
+          <div>
+            <div class="drop-tag">Required · CSV</div>
+            <div class="drop-title">1. Sites CSV</div>
+            <div class="drop-meta" id="metaSites">Drop or click to select Sites-*.csv</div>
+          </div>
+        </label>
 
-      <label class="drop-card" id="cardMaster">
-        <input type="file" id="fileMaster" accept=".xlsx,.xlsm" />
-        <div class="drop-tag">Required · Excel</div>
-        <div class="drop-title">3. Master Route</div>
-        <div class="drop-meta" id="metaMaster">Drop or click to select Master_Route_orig.xlsx</div>
-      </label>
+        <label class="drop-card" id="cardDevices">
+          <input type="file" id="fileDevices" accept=".csv" />
+          <div>
+            <div class="drop-tag">Required · CSV</div>
+            <div class="drop-title">2. Devices CSV</div>
+            <div class="drop-meta" id="metaDevices">Drop or click to select Devices-*.csv</div>
+          </div>
+        </label>
 
-      <label class="drop-card" id="cardDailyCall">
-        <input type="file" id="fileDailyCall" accept=".xlsx" />
-        <div class="drop-tag optional">Optional · Excel</div>
-        <div class="drop-title">4. Daily Call Workbook</div>
-        <div class="drop-meta" id="metaDailyCall">Drop Walmart &amp; Sam's Club Daily Call.xlsx to update it</div>
-      </label>
-    </div>
+        <label class="drop-card" id="cardMaster">
+          <input type="file" id="fileMaster" accept=".xlsx,.xlsm" />
+          <div>
+            <div class="drop-tag">Required · Excel</div>
+            <div class="drop-title">3. Master Route</div>
+            <div class="drop-meta" id="metaMaster">Drop or click to select Master_Route_orig.xlsx</div>
+          </div>
+          <a class="card-link" id="linkLiveMaster" href="https://docs.google.com/spreadsheets/d/1Q1OKiIymKtdf7F-oNXCebN3vGClFFr7_lO5rsdFb-TA/edit?usp=sharing" target="_blank" rel="noopener">Open Live Master Route (Google Sheet) ↗</a>
+        </label>
 
-    <div class="panel">
-      <h2>Report Settings &amp; Manual Fields</h2>
+        <label class="drop-card" id="cardDailyCall">
+          <input type="file" id="fileDailyCall" accept=".xlsx" />
+          <div>
+            <div class="drop-tag optional">Optional · Excel</div>
+            <div class="drop-title">4. Daily Call Workbook</div>
+            <div class="drop-meta" id="metaDailyCall">Drop Walmart &amp; Sam's Club Daily Call.xlsx to update it</div>
+          </div>
+        </label>
+      </div>
+    </section>
+
+    <!-- STEP 2: SETTINGS & PROCESS -->
+    <section class="step-section">
+      <div class="step-header">
+        <div class="step-title-wrap">
+          <span class="step-num">2</span>
+          <h2>Confirm Report Date &amp; Process</h2>
+        </div>
+        <span class="step-hint">Auto-detects date from Sites CSV; adjust if reporting for Friday on Monday.</span>
+      </div>
+
       <div class="controls-row">
         <div class="field">
-          <label for="reportDate">Report Date (auto-detected from Sites CSV if present)</label>
+          <label for="reportDate">Report Date</label>
           <input type="date" id="reportDate" />
         </div>
         <div class="field">
@@ -74,23 +114,79 @@
         </div>
       </div>
 
-      <div class="actions">
+      <div class="run-bar">
+        <span class="step-hint">All processing runs locally in your browser (~7s). Zero data is uploaded.</span>
         <button class="btn-primary" id="btnProcess" disabled>Process &amp; Validate Data</button>
-        <button class="btn-gold" id="btnDownloadReport" disabled>Download Walmart Daily Report (.xlsx)</button>
-        <button class="btn-secondary" id="btnDownloadSitesCsv" disabled>Download Cleaned Sites (.csv)</button>
-        <button class="btn-secondary" id="btnDownloadDevicesCsv" disabled>Download Cleaned Devices (.csv)</button>
-        <button class="btn-secondary" id="btnDownloadDailyCall" disabled>Download Updated Daily Call (.xlsx)</button>
       </div>
-    </div>
+    </section>
 
+    <!-- STEP 3: EXPORTS & QUICK-COPY -->
+    <section class="step-section">
+      <div class="step-header">
+        <div class="step-title-wrap">
+          <span class="step-num">3</span>
+          <h2>Export &amp; Copy Your Reports</h2>
+        </div>
+        <span class="step-hint">Grouped by destination so you always grab the right format.</span>
+      </div>
+
+      <div class="export-groups">
+        <div class="export-card">
+          <h3>Excel Reports (.xlsx)</h3>
+          <p class="export-desc">Finished reports ready to send or archive.</p>
+          <button class="btn-gold" id="btnDownloadReport" disabled>
+            <span>Download Walmart Daily Report (.xlsx)</span><span>↓</span>
+          </button>
+          <button class="btn-secondary" id="btnDownloadDailyCall" disabled>
+            <span>Download Updated Daily Call (.xlsx)</span><span>↓</span>
+          </button>
+        </div>
+
+        <div class="export-card">
+          <h3>Google Sheets Quick-Copy (Ctrl+V)</h3>
+          <p class="export-desc">Paste directly into Ajay's Report (A2) or Friday Report.</p>
+          <button class="btn-secondary" id="btnCopyWalmartAN" disabled>
+            <span>Copy Walmart Site Summary (A:N)</span><span>⧉</span>
+          </button>
+          <button class="btn-secondary" id="btnCopySamsAN" disabled>
+            <span>Copy Sam's Club Site Summary (A:N)</span><span>⧉</span>
+          </button>
+          <button class="btn-secondary" id="btnCopyCompletedStores" disabled>
+            <span>Copy Stores List by Date (3 cols)</span><span>⧉</span>
+          </button>
+        </div>
+
+        <div class="export-card">
+          <h3>Cleaned Raw CSVs</h3>
+          <p class="export-desc">Clean inputs for Excel / Power Query handoff.</p>
+          <button class="btn-secondary" id="btnDownloadSitesCsv" disabled>
+            <span>Download Cleaned Sites (.csv)</span><span>↓</span>
+          </button>
+          <button class="btn-secondary" id="btnDownloadDevicesCsv" disabled>
+            <span>Download Cleaned Devices (.csv)</span><span>↓</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- RESULTS PREVIEW -->
     <div id="resultsSection" class="hidden">
-      <div class="panel">
-        <h2>Data Cleaning &amp; Quality Summary</h2>
+      <section class="step-section">
+        <div class="step-header">
+          <div class="step-title-wrap">
+            <h2>Data Cleaning &amp; Quality Summary</h2>
+          </div>
+        </div>
         <div class="kpi-grid" id="kpiGrid"></div>
-      </div>
+      </section>
 
-      <div class="panel">
-        <h2>Daily Call Preview (<span id="previewDateLabel"></span>) — Walmart NHM &amp; SC grouped under Walmart</h2>
+      <section class="step-section">
+        <div class="step-header">
+          <div class="step-title-wrap">
+            <h2>Daily Call Preview (<span id="previewDateLabel"></span>)</h2>
+          </div>
+          <span class="step-hint">Walmart NHM &amp; SC grouped under Walmart · EOD kept under In Progress</span>
+        </div>
         <table>
           <thead>
             <tr>
@@ -102,7 +198,7 @@
           </thead>
           <tbody id="previewTableBody"></tbody>
         </table>
-      </div>
+      </section>
     </div>
   </div>
 
